@@ -2,14 +2,15 @@
 using Microsoft.Data.SqlClient;
 using ShopOrder.DAL;
 using System.Data.Common;
+using Npgsql;
 
 namespace ShopOrder.Api;
 
-public class SqlConnectionFactory : IDbConnectionFactory
+public class DbConnectionFactory : IDbConnectionFactory
 {
     private readonly string _connectionString;
 
-    public SqlConnectionFactory(string connectionString)
+    public DbConnectionFactory(string connectionString)
     {
         if (string.IsNullOrWhiteSpace(connectionString))
             throw new ArgumentException("chuỗi kết nối không được để trống.", nameof(connectionString));
@@ -18,6 +19,6 @@ public class SqlConnectionFactory : IDbConnectionFactory
 
     public DbConnection CreateConnection()
     {
-        return new SqlConnection(_connectionString);
+        return new NpgsqlConnection(_connectionString);
     }
 }
