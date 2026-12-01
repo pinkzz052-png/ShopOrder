@@ -1,6 +1,5 @@
-﻿using System.Data;
+﻿using Npgsql;
 using Dapper;
-using Microsoft.Data.SqlClient;
 using ShopOrder.DAL.Interface;
 using ShopOrder.Models.Models;
 
@@ -18,8 +17,7 @@ public class CategoryRepository : ICategoryRepository
     public async Task<IEnumerable<Category>> GetAllAsync()
     {
         const string sql = @"
-                SELECT Id, Name FROM Categories
-                ORDER BY Id;";
+                SELECT id, name FROM categories";
 
         return await _dbSession.Connection.QueryAsync<Category>(sql, transaction: _dbSession.Transaction);
     }
@@ -27,32 +25,31 @@ public class CategoryRepository : ICategoryRepository
     public async Task<Category?> GetByIdAsync(int id)
     {
         const string sql = @"
-                SELECT Id, Name FROM Categories
-                WHERE Categories.Id = @Id";
-
-        var category = await _dbSession.Connection.QueryFirstOrDefaultAsync<Category>(sql, new { Id = id });
+                SELECT id, name FROM categories
+                WHERE id = @Id";
+        var category = await _dbSession.Connection.QuerySingleOrDefaultAsync<Category>(sql, new { Id = id });
         if (category == null) return null;
         return category;
     }
 
-    public async Task<Category?> CreateAsync(Category newCategory)
+    public async Task<int> CreateAsync(Category newCategory)
     {
         const string sql = @"
-                INSERT INTO Categories (Name)
-                OUTPUT INSERTED.Id, INSERTED.Name
-                VALUES (@Name)";
+                INSERT INTO categories (name)
+                VALUES (@name)
+                RETURNING *;";
 
-        var category = await _dbSession.Connection.QuerySingleAsync<Category>(sql, newCategory, transaction: _dbSession.Transaction);
-        return category;
+        var categoryId = await _dbSession.Connection.ExecuteScalarAsync<int>(sql, newCategory, transaction: _dbSession.Transaction);
+        return categoryId;
     }
 
     public async Task<Category?> UpdateAsync(int id, Category category)
     {
         const string sql = @"
-                UPDATE Categories
-                SET Name = @Name
-                OUTPUT INSERTED.Id, INSERTED.Name
-                WHERE Id = @Id";
+                UPDATE categories
+                SET name = @Name
+                WHERE id = @Id
+                RETURNING *";
 
        var updatedCategory =  await _dbSession.Connection.ExecuteScalarAsync<Category>(sql, category);
        if (updatedCategory == null) return null;
@@ -62,10 +59,20 @@ public class CategoryRepository : ICategoryRepository
     public async Task<bool> DeleteAsync(int id)
     {
         const string sql = @"
-                DELETE FROM Categories
-                WHERE Categories.Id = @Id";
+                DELETE FROM categories
+                WHERE categories.id = @Id";
 
         var rowsAffected = await _dbSession.Connection.ExecuteAsync(sql, new { Id = id });
         return rowsAffected > 0;
+    }
+
+    public async Task<bool> CheckCategoryExisting(int id)
+    {
+        const string sql = @"
+        SELECT CASE WHEN EXISTS (SELECT id FROM categories
+            WHERE id = @Id) THEN 1 ELSE 0 END";
+        
+        var idCategory = await _dbSession.Connection.ExecuteScalarAsync<bool>(sql, new { Id = id }, transaction: _dbSession.Transaction);
+        return idCategory;
     }
 }

@@ -16,8 +16,8 @@ public class OrderItemRepository : IOrderItemRepository
     public async Task<bool> CreateOrderItemAsync(List<OrderItem> orderItems)
     {
         const string sql = @"
-            INSERT INTO OrderItems(OrderId, ProductId, Quantity, UnitPrice)
-            VALUES (@OrderId, @ProductId, @Quantity, @UnitPrice)
+            INSERT INTO order_items (order_id, product_id, quantity, unit_price)
+            VALUES (@Order_Id, @Product_Id, @Quantity, @Unit_Price)
             ";
         
         var rowsAffected = await _dbSession.Connection.ExecuteAsync(sql, orderItems, transaction: _dbSession.Transaction);

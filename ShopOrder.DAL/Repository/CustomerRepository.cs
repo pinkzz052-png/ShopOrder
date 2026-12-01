@@ -1,6 +1,5 @@
-﻿using System.Data;
+﻿
 using Dapper;
-using Microsoft.Data.SqlClient;
 using ShopOrder.DAL.Interface;
 using ShopOrder.Models.Models;
 
@@ -18,8 +17,9 @@ public class CustomerRepository : ICustomerRepository
     public async Task<IEnumerable<Customer>> GetAllAsync()
     {
         const string sql = @"
-                SELECT Id, FullName, Phone, Email, Address
-                FROM Customers";
+                SELECT id, full_name, phone, email, address
+                FROM customers
+                ORDER BY id DESC";
 
         return await _dbSession.Connection.QueryAsync<Customer>(sql, transaction: _dbSession.Transaction);
     }
@@ -27,28 +27,27 @@ public class CustomerRepository : ICustomerRepository
     public async Task<Customer?> GetByIdAsync(int id)
     {
         const string sql = @"
-                SELECT Id, FullName, Phone, Email, Address FROM Customers
-                WHERE Id = @Id";
+                SELECT id, full_name, phone, email, address FROM customers
+                WHERE id = @Id";
 
         return await _dbSession.Connection.QuerySingleOrDefaultAsync<Customer>(sql, new { Id = id }, transaction: _dbSession.Transaction);
     }
 
-    public async Task<Customer?> CreateAsync(Customer customer)
+    public async Task<int> CreateAsync(Customer customer)
     {
         const string sql = @"
-                INSERT INTO Customers (FullName, Phone, Email, Address)
-                OUTPUT INSERTED.Id, INSERTED.FullName, INSERTED.Phone, INSERTED.Email, INSERTED.Address
-                VALUES (@FullName, @Phone, @Email, @Address)";
+                INSERT INTO customers (full_name, phone, email, address)
+                VALUES (@Full_Name, @Phone, @Email, @Address)
+                RETURNING id";
 
-        return await _dbSession.Connection.QuerySingleOrDefaultAsync<Customer>(sql, customer, transaction: _dbSession.Transaction);
+        return await _dbSession.Connection.ExecuteScalarAsync<int>(sql, customer, transaction: _dbSession.Transaction);
     }
 
     public async Task<Customer?> UpdateAsync(int id, Customer customer)
     {
         const string sql = @"
-                UPDATE Customers
-                SET FullName = @FullName, Phone = @Phone, Email = @Email, Address = @Address
-                OUTPUT INSERTED.Id, INSERTED.FullName, INSERTED.Phone, INSERTED.Email, INSERTED.Address
+                UPDATE customers
+                SET full_name = @Full_Name, phone = @Phone, email = @Email, address = @Address
                 WHERE Id = @Id";
 
         var rowAffected = await _dbSession.Connection.ExecuteAsync(sql, customer, transaction: _dbSession.Transaction);
