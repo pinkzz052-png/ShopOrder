@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using ShopOrder.BLL.DTOS;
 using ShopOrder.BLL.Interface;
+using ShopOrder.Models.DTOS;
 
 namespace ShopOrder.Api.Controllers;
 
@@ -34,8 +34,8 @@ public class CategoriesController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> CreateCategory([FromBody] CreateCategoryRequest request)
     {
-        var createdCategory = await _categoryServices.CreateAsync(request);
-        return CreatedAtAction(nameof(GetCategoryById), new { id = createdCategory.Id }, createdCategory);
+        var createdCategoryId = await _categoryServices.CreateAsync(request);
+        return CreatedAtAction(nameof(GetCategoryById), new { id = createdCategoryId }, createdCategoryId);
     }
 
     [HttpPut("{id:int}")]

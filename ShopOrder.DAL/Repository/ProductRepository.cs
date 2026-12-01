@@ -18,20 +18,20 @@ public class ProductRepository : IProductRepository
     public async Task<IEnumerable<Product>> GetAllAsync()
     {
         const string sql = @"
-                SELECT Id, CategoryId, Name, Price, StockQuantity, IsActive, CreatedAt
-                FROM Products  
-                WHERE IsActive = 1
-                ORDER BY Id;";
+                SELECT id, category_id, name, price, stock_quantity, is_active, created_at, description
+                FROM products  
+                WHERE is_active = true
+                ORDER BY id;";
         
-        return _dbSession.Connection.Query<Product>(sql, transaction: _dbSession.Transaction);
+        return await _dbSession.Connection.QueryAsync<Product>(sql, transaction: _dbSession.Transaction);
     }
 
     public async Task<Product?> GetByIdAsync(int id)
     {
         const string sql = @"
-                SELECT Id, CategoryId, Name, Price, StockQuantity, IsActive, CreatedAt
-                FROM Products
-                WHERE Id = @Id AND IsActive = 1;";
+                SELECT id, category_id, name, price, stock_quantity, is_active, created_at, description
+                FROM products
+                WHERE id = @Id AND is_active = true;";
 
         return await _dbSession.Connection.QuerySingleOrDefaultAsync<Product>(sql, new { Id = id },
             transaction: _dbSession.Transaction);
@@ -41,35 +41,32 @@ public class ProductRepository : IProductRepository
     {
         var idList = ids.ToList();
         const string sql = @"
-            SELECT Id, Price, StockQuantity, IsActive
+            SELECT id, name, price, stock_quantity, is_active, created_at
             FROM Products
-            WHERE Id IN @Ids AND IsActive = 1;";
+            WHERE id IN @Ids AND is_active = true;";
 
         var result = await _dbSession.Connection.QueryAsync<Product>(sql, new { Ids = idList },
             transaction: _dbSession.Transaction);
         return result.ToList();
     }
-    public async Task<Product?> CreateAsync(Product product)
+    public async Task<int> CreateAsync(Product product)
     {
         const string sql = @"
-                INSERT INTO Products (CategoryId, Name, Price, StockQuantity)
-                OUTPUT INSERTED.Id, INSERTED.CategoryId, INSERTED.Name, INSERTED.Price, INSERTED.StockQuantity, INSERTED.IsActive, INSERTED.CreatedAt
-                VALUES(@CategoryId, @Name, @Price, @StockQuantity);
+                INSERT INTO products (category_id, name, price, stock_quantity, description) 
+                VALUES(@Category_Id, @Name, @Price, @Stock_Quantity, @Description)
+                RETURNING id;
                 ";
 
-        return await _dbSession.Connection.QuerySingleAsync<Product>(sql, product, transaction: _dbSession.Transaction);
+        return await _dbSession.Connection.ExecuteScalarAsync<int>(sql, product, transaction: _dbSession.Transaction);
     }
 
     public async Task<Product?> UpdateAsync(int id, Product product)
     {
         const string sql = @"
-                UPDATE Products
-                SET CategoryId = @CategoryId,
-                    Name = @Name,
-                    Price = @Price,
-                    StockQuantity = @StockQuantity
-                OUTPUT INSERTED.Id, INSERTED.CategoryId, INSERTED.Name, INSERTED.Price, INSERTED.StockQuantity, INSERTED.IsActive, INSERTED.CreatedAt
-                WHERE Id = @Id;
+                UPDATE products
+                SET category_id = @CategoryId = @Name, price = @Price, stock_quantity = @StockQuantity
+                WHERE id = @Id
+                RETURNING *;
                 ";
 
         return await _dbSession.Connection.QuerySingleAsync<Product>(sql, new { Id = id, product },
@@ -79,8 +76,8 @@ public class ProductRepository : IProductRepository
     public async Task<bool> DeleteAsync(int id)
     {
         const string sql = @"
-                Update Products
-                SET IsActive = 0
+                Update products
+                SET is_active = 0
                 WHERE Id = @Id;";
 
         var rowAffected = await _dbSession.Connection.ExecuteAsync(sql, new { Id = id }, transaction: _dbSession.Transaction);
@@ -94,12 +91,24 @@ public class ProductRepository : IProductRepository
     {
         const string sql = @"
                 UPDATE Products
-                SET StockQuantity = StockQuantity - @Quantity
-                WHERE Id = @Id AND StockQuantity >= @Quantity;";
+                SET stock_quantity = stock_quantity - @Quantity
+                WHERE Id = @Id AND stock_quantity >= @Quantity;";
 
         var rowAffected = await _dbSession.Connection.ExecuteAsync(sql, new { Id = productId, Quantity = quantity }, transaction: _dbSession.Transaction);
             if (rowAffected == 0) throw new InvalidOperationException("Fail to update product. Product not found.");
             
+        return rowAffected > 0;
+    }
+
+    public async Task<bool> IncreaseStockQuantityAsync(int productId, int quantity)
+    {
+        const string sql = @"
+             UPDATE products
+             SET stock_quantity = @Quantity
+             WHERE id = @Id";
+
+        var rowAffected =
+            await _dbSession.Connection.ExecuteAsync(sql, new { Id = productId }, transaction: _dbSession.Transaction);
         return rowAffected > 0;
     }
 }

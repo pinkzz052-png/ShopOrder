@@ -1,6 +1,7 @@
-﻿using ShopOrder.BLL.DTOS;
+﻿using Mapster;
 using ShopOrder.BLL.Interface;
 using ShopOrder.DAL.Interface;
+using ShopOrder.Models.DTOS;
 using ShopOrder.Models.Models;
 
 namespace ShopOrder.BLL.Services;
@@ -17,17 +18,17 @@ public class CustomerServices : ICustomerServices
     public async Task<List<CustomerDto>> GetAllAsync()
     {
         var customers = await _customerRepository.GetAllAsync();
-        return customers.Select(c => MapToCustomerDto(c)).ToList();
+        return customers.Select(c => c.Adapt<CustomerDto>()).ToList();
     }
 
     public async Task<CustomerDto?> GetByIdAsync(int id)
     {
         var customer = await _customerRepository.GetByIdAsync(id);
         if (customer is null) return null;
-        return MapToCustomerDto(customer);
+        return customer.Adapt<CustomerDto>();
     }
 
-    public async Task<CustomerDto?> CreateAsync(CreateCustomerRequest request)
+    public async Task<int> CreateAsync(CreateCustomerRequest request)
     {
         var customer = new Customer
         {
@@ -36,12 +37,15 @@ public class CustomerServices : ICustomerServices
             Email = request.Email,
             Address = request.Address
         };
-        var newCustomer = await _customerRepository.CreateAsync(customer);
-        return MapToCustomerDto(newCustomer);
+        var newCustomerId = await _customerRepository.CreateAsync(customer);
+        
+        return newCustomerId;
     }
 
     public async Task<CustomerDto?> UpdateAsync(int id, UpdateCustomerRequest request)
     {
+        if (request.Email is null || request.Address is null) 
+            throw new ArgumentNullException(nameof(Exception.Message));
         var customer = new Customer
         {
             FullName = request.FullName,
@@ -50,23 +54,12 @@ public class CustomerServices : ICustomerServices
             Address = request.Address
         };
         var updatedCustomer = await _customerRepository.UpdateAsync(id, customer);
-        return MapToCustomerDto(updatedCustomer);
+        if  (updatedCustomer is null) return null;
+        return updatedCustomer.Adapt<CustomerDto>();
     }
 
     public async Task<bool> DeleteAsync(int id)
     {
         return false;
-    }
-
-    public static CustomerDto MapToCustomerDto(Customer customer)
-    {
-        return new CustomerDto
-        {
-            Id = customer.Id,
-            FullName = customer.FullName,
-            Phone = customer.Phone,
-            Email = customer.Email,
-            Address = customer.Address
-        };
     }
 }

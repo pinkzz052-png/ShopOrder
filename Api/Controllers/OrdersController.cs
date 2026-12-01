@@ -1,5 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using ShopOrder.BLL.DTOS;
+using ShopOrder.Models.DTOS;
 using ShopOrder.BLL.Interface;
 
 namespace ShopOrder.Api.Controllers;

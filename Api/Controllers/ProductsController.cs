@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using ShopOrder.BLL.DTOS;
 using ShopOrder.BLL.Interface;
+using ShopOrder.Models.DTOS;
 
 namespace ShopOrder.Api.Controllers;
 
@@ -35,8 +35,8 @@ public class ProductsController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> CreateProduct([FromBody] CreateProductRequestDto dto)
     {
-        var createdProduct = await _productServices.CreateAsync(dto);
-        return CreatedAtAction(nameof(GetProductById), new { id = createdProduct.Id }, createdProduct);
+        var createdProductId = await _productServices.CreateAsync(dto);
+        return CreatedAtAction(nameof(GetProductById), new { id = createdProductId }, createdProductId);
     }
 
     [HttpPut("{id:int}")]

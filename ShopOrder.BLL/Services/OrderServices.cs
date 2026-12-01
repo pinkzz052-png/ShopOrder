@@ -1,4 +1,4 @@
-﻿using ShopOrder.BLL.DTOS;
+﻿using ShopOrder.Models.DTOS;
 using ShopOrder.BLL.Interface;
 using ShopOrder.DAL.Interface;
 using ShopOrder.Models.Models;
@@ -108,11 +108,30 @@ public class OrderServices : IOrderServices
         }
     }
 
-    public async Task<OrderDto?> UpdateStatusAsync(int id, UpdateStatusOrderRequest status)
+    public async Task<bool> UpdateStatusAsync(int id, UpdateStatusOrderRequest status)
     {
         var statusString = Convert.ToString(status.status);
-        var updatedOrder = await _orderRepository.UpdateStatusAsync(id, statusString);
-        if (updatedOrder == null) return null;
-        return updatedOrder.Adapt<OrderDto>();
+        _unitOfWork.BeginTransactionAsync();
+        try
+        {
+            var updatedOrder = await _orderRepository.UpdateStatusAsync(id, statusString);
+            if (updatedOrder == null) throw new InvalidOperationException("Cap nhat trang thai khong thanh cong");
+
+            var orderCancelled = await GetByIdAsync(id);
+            foreach (var item in orderCancelled.Items)
+            {
+                var updatedProduct = await _productRepository.IncreaseStockQuantityAsync(item.ProductId, item.Quantity);
+                if (!updatedProduct) throw  new InvalidOperationException("Cap nhat so luong khong thanh cong");
+            }
+            
+            _unitOfWork.CommitAsync();
+        }
+        catch
+        {
+            _unitOfWork.RollbackAsync();
+            return false;
+        }
+        
+        return true;
     }
 }
