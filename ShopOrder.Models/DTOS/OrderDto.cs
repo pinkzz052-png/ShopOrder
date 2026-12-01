@@ -1,4 +1,4 @@
-﻿namespace ShopOrder.BLL.DTOS;
+﻿namespace ShopOrder.Models.DTOS;
 
 public class OrderDto
 {
