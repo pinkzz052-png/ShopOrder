@@ -13,7 +13,8 @@ public class OrderServices : IOrderServices
     private readonly IOrderItemRepository _orderItemRepository;
     private readonly IUnitOfWork _unitOfWork;
 
-    public OrderServices(IOrderRepository orderRepository, IProductRepository productRepository, IOrderItemRepository orderItemRepository, IUnitOfWork unitOfWork)
+    public OrderServices(IOrderRepository orderRepository, IProductRepository productRepository,
+        IOrderItemRepository orderItemRepository, IUnitOfWork unitOfWork)
     {
         _orderRepository = orderRepository;
         _productRepository = productRepository;
@@ -50,9 +51,9 @@ public class OrderServices : IOrderServices
             })
             .ToList();
 
-        if (groupItems.Any(x => x.Quantity == 0)) 
+        if (groupItems.Any(x => x.Quantity == 0))
             throw new Exception("So luong phai lon hon khong");
-        
+
         await _unitOfWork.BeginTransactionAsync();
         try
         {
@@ -74,9 +75,9 @@ public class OrderServices : IOrderServices
 
                 orderItems.Add(new OrderItem
                 {
-                    ProductId = item.ProductId,
+                    Product_Id = item.ProductId,
                     Quantity = item.Quantity,
-                    UnitPrice = product.Price,
+                    Unit_Price = product.Price,
                 });
 
                 totalAmount += item.Quantity * product.Price;
@@ -84,15 +85,15 @@ public class OrderServices : IOrderServices
 
             var order = new Order
             {
-                CustomerId = request.CustomerId,
-                TotalAmount = totalAmount,
+                Customer_Id = request.CustomerId,
+                Total_Amount = totalAmount,
                 Note = request.Note
             };
             int newOrderId = await _orderRepository.CreateAsync(order);
 
             foreach (var item in orderItems)
             {
-                item.OrderId = newOrderId;
+                item.Order_Id = newOrderId;
             }
 
             var createdOrderItems = await _orderItemRepository.CreateOrderItemAsync(orderItems);
@@ -111,27 +112,28 @@ public class OrderServices : IOrderServices
     public async Task<bool> UpdateStatusAsync(int id, UpdateStatusOrderRequest status)
     {
         var statusString = Convert.ToString(status.status);
-        _unitOfWork.BeginTransactionAsync();
+        await _unitOfWork.BeginTransactionAsync();
         try
         {
             var updatedOrder = await _orderRepository.UpdateStatusAsync(id, statusString);
             if (updatedOrder == null) throw new InvalidOperationException("Cap nhat trang thai khong thanh cong");
 
             var orderCancelled = await GetByIdAsync(id);
+            if (orderCancelled == null) return false;
             foreach (var item in orderCancelled.Items)
             {
                 var updatedProduct = await _productRepository.IncreaseStockQuantityAsync(item.ProductId, item.Quantity);
-                if (!updatedProduct) throw  new InvalidOperationException("Cap nhat so luong khong thanh cong");
+                if (!updatedProduct) throw new InvalidOperationException("Cap nhat so luong khong thanh cong");
             }
-            
-            _unitOfWork.CommitAsync();
+
+            await _unitOfWork.CommitAsync();
         }
         catch
         {
-            _unitOfWork.RollbackAsync();
+            await _unitOfWork.RollbackAsync();
             return false;
         }
-        
+
         return true;
     }
 }

@@ -36,14 +36,14 @@ public class ProductServices : IProductServices
         if (dto.Name.Length <= 0) throw new InvalidOperationException("Name is required");
         if (dto.Price < 0) throw new InvalidOperationException("Price must equal or greater than zero");
         if (dto.Stock_Quantity < 0) throw new InvalidOperationException("StockQuantity must equal greater than zero");
-        
+
         var product = new Product
         {
             Category_Id = dto.Category_Id,
             Name = dto.Name,
             Price = dto.Price,
             Stock_Quantity = dto.Stock_Quantity,
-            Description =  dto.Description
+            Description = dto.Description
         };
         var newProductId = await _productRepository.CreateAsync(product);
         return newProductId;

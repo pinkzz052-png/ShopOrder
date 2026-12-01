@@ -31,13 +31,13 @@ public class CategoryServices : ICategoryServices
     public async Task<int> CreateAsync(CreateCategoryRequest request)
     {
         if (request.Name is null) throw new InvalidOperationException("Category name cannot be null.");
-        
+
         var category = new Category
         {
             Name = request.Name
         };
         var createdId = await _categoryRepository.CreateAsync(category);
-        
+
         return createdId;
     }
 

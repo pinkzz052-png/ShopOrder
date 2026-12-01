@@ -8,5 +8,4 @@ public interface IOrderServices
     Task<OrderDto?> GetByIdAsync(int id);
     Task<int?> CreateAsync(CreateOrderRequest request);
     Task<bool> UpdateStatusAsync(int id, UpdateStatusOrderRequest status);
-    
 }

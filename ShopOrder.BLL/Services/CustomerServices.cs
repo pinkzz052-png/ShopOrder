@@ -32,29 +32,29 @@ public class CustomerServices : ICustomerServices
     {
         var customer = new Customer
         {
-            FullName = request.FullName,
+            Full_Name = request.FullName,
             Phone = request.Phone,
             Email = request.Email,
             Address = request.Address
         };
         var newCustomerId = await _customerRepository.CreateAsync(customer);
-        
+
         return newCustomerId;
     }
 
     public async Task<CustomerDto?> UpdateAsync(int id, UpdateCustomerRequest request)
     {
-        if (request.Email is null || request.Address is null) 
+        if (request.Email is null || request.Address is null)
             throw new ArgumentNullException(nameof(Exception.Message));
         var customer = new Customer
         {
-            FullName = request.FullName,
+            Full_Name = request.FullName,
             Phone = request.Phone,
             Email = request.Email,
             Address = request.Address
         };
         var updatedCustomer = await _customerRepository.UpdateAsync(id, customer);
-        if  (updatedCustomer is null) return null;
+        if (updatedCustomer is null) return null;
         return updatedCustomer.Adapt<CustomerDto>();
     }
 
