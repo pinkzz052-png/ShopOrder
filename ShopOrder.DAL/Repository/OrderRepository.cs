@@ -18,11 +18,9 @@ public class OrderRepository : IOrderRepository
     public async Task<IEnumerable<Order>> GetAllAsync()
     {
         const string sql = @"
-                SELECT o.Id, o.CustomerId, o.OrderDate, o.Status, o.TotalAmount, o.Note,
-                c.FullName AS CustomerName
-				FROM Orders o
-                INNER JOIN Customers c ON c.Id = o.CustomerId
-                ORDER BY o.Id DESC";
+                SELECT id, customer_id, order_date, status, total_amount, note
+				FROM Orders 
+                ORDER BY id DESC";
 
         return await _dbSession.Connection.QueryAsync<Order>(sql, _dbSession.Transaction);
     }
@@ -30,16 +28,16 @@ public class OrderRepository : IOrderRepository
     public async Task<Order?> GetByIdAsync(int id)
     {
         const string sql = @"
-            SELECT o.Id, o.CustomerId, o.OrderDate, o.Status, o.TotalAmount, o.Note,
-                   c.FullName AS CustomerName
-            FROM Orders o
-            INNER JOIN Customers c ON c.Id = o.CustomerId
+            SELECT o.id, o.customer_id, o.order_date, o.Status, o.total_amount, o.Note,
+                   c.full_name AS customer_name
+            FROM orders o
+            INNER JOIN customers c ON c.id = o.customer_id
             WHERE o.Id = @Id;
 
-            SELECT oi.Id, oi.OrderId, oi.ProductId, p.Name AS ProductName, oi.Quantity, oi.UnitPrice
-            FROM OrderItems oi
-            LEFT JOIN Products p ON p.Id = oi.ProductId
-            WHERE oi.OrderId = @Id;";
+            SELECT oi.id, oi.order_id, oi.product_id, p.name AS ProductName, oi.quantity, oi.unit_price
+            FROM order_items oi
+            LEFT JOIN products p ON p.id = oi.product_id
+            WHERE oi.order_id = @Id;";
 
         await using var multi =  await _dbSession.Connection.QueryMultipleAsync(
             sql, new { Id = id }, transaction: _dbSession.Transaction);
@@ -54,25 +52,35 @@ public class OrderRepository : IOrderRepository
     public async Task<int> CreateAsync(Order order)
     {
         const string sql = @"
-                INSERT INTO Orders (CustomerId, TotalAmount, Note)
-                OUTPUT INSERTED.Id
-                VALUES (@CustomerId, @TotalAmount, @Note)";
+                INSERT INTO orders (customer_id, total_amount, note)
+                VALUES (@CustomerId, @TotalAmount, @Note)
+                RETURNING id";
 
         return await _dbSession.Connection.ExecuteScalarAsync<int>(sql, order, transaction: _dbSession.Transaction);
     }
 
-    public async Task<Order?> UpdateStatusAsync(int id, string status)
+    public async Task<bool> UpdateStatusAsync(int id, string status)
     {
         const string sql = @"
-                UPDATE Orders
-                SET Status = @Status
-                WHERE Id = @Id
+                UPDATE orders
+                SET status = @Status
+                WHERE id = @Id
                 ";
 
         var rowAffected =  await _dbSession.Connection.ExecuteAsync(sql, new { Id = id, Status = status }, transaction: _dbSession.Transaction);
         
-        if (rowAffected == 0) return null;
+        return rowAffected > 0;
+
+
+    }
+
+    public Task<Order?> CheckOrderExistsAndGetStatusAsync(int id)
+    {
+        const string sql = @"
+            SELECT id, status
+            FROM orders
+            WHERE id = @Id AND status = 'pending'";
         
-        return await GetByIdAsync(id);  
+        return _dbSession.Connection.QuerySingleOrDefaultAsync<Order?>(sql, new { Id = id });
     }
 }

@@ -25,6 +25,8 @@ builder.Services.AddScoped<IOrderServices, OrderServices>();
 builder.Services.AddScoped<IProductServices, ProductServices>();
 builder.Services.AddScoped<ICategoryServices, CategoryServices>();
 builder.Services.AddScoped<ICustomerServices, CustomerServices>();
+
+Dapper.DefaultTypeMap.MatchNamesWithUnderscores = true;
 // Add services to the container.
 
 builder.Services.AddControllers();

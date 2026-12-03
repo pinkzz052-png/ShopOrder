@@ -31,18 +31,18 @@ public class ProductServices : IProductServices
 
     public async Task<int> CreateAsync(CreateProductRequestDto dto)
     {
-        var categoryExisting = await _categoryRepository.CheckCategoryExisting(dto.Category_Id);
+        var categoryExisting = await _categoryRepository.CheckCategoryExisting(dto.CategoryId);
         if (!categoryExisting) throw new InvalidOperationException("Category does not exist");
         if (dto.Name.Length <= 0) throw new InvalidOperationException("Name is required");
         if (dto.Price < 0) throw new InvalidOperationException("Price must equal or greater than zero");
-        if (dto.Stock_Quantity < 0) throw new InvalidOperationException("StockQuantity must equal greater than zero");
+        if (dto.StockQuantity < 0) throw new InvalidOperationException("StockQuantity must equal greater than zero");
 
         var product = new Product
         {
-            Category_Id = dto.Category_Id,
+            CategoryId = dto.CategoryId,
             Name = dto.Name,
             Price = dto.Price,
-            Stock_Quantity = dto.Stock_Quantity,
+            StockQuantity = dto.StockQuantity,
             Description = dto.Description
         };
         var newProductId = await _productRepository.CreateAsync(product);
@@ -53,10 +53,10 @@ public class ProductServices : IProductServices
     {
         var product = new Product
         {
-            Category_Id = dto.CategoryId,
+            CategoryId = dto.CategoryId,
             Name = dto.Name,
             Price = dto.Price,
-            Stock_Quantity = dto.StockQuantity
+            StockQuantity = dto.StockQuantity
         };
         var updateProduct = await _productRepository.UpdateAsync(id, product);
         return updateProduct is null ? null : updateProduct.Adapt<ProductDto>();

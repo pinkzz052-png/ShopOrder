@@ -37,8 +37,8 @@ public class CustomerRepository : ICustomerRepository
     {
         const string sql = @"
                 INSERT INTO customers (full_name, phone, email, address)
-                VALUES (@Full_Name, @Phone, @Email, @Address)
-                RETURNING id";
+                VALUES (@FullName, @Phone, @Email, @Address)
+                RETURNING id;";
 
         return await _dbSession.Connection.ExecuteScalarAsync<int>(sql, customer, transaction: _dbSession.Transaction);
     }
@@ -48,7 +48,7 @@ public class CustomerRepository : ICustomerRepository
         const string sql = @"
                 UPDATE customers
                 SET full_name = @Full_Name, phone = @Phone, email = @Email, address = @Address
-                WHERE Id = @Id";
+                WHERE id = @Id";
 
         var rowAffected = await _dbSession.Connection.ExecuteAsync(sql, customer, transaction: _dbSession.Transaction);
         if (rowAffected == 0) return null;

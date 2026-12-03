@@ -75,9 +75,9 @@ public class OrderServices : IOrderServices
 
                 orderItems.Add(new OrderItem
                 {
-                    Product_Id = item.ProductId,
+                    ProductId = item.ProductId,
                     Quantity = item.Quantity,
-                    Unit_Price = product.Price,
+                    UnitPrice = product.Price,
                 });
 
                 totalAmount += item.Quantity * product.Price;
@@ -85,15 +85,15 @@ public class OrderServices : IOrderServices
 
             var order = new Order
             {
-                Customer_Id = request.CustomerId,
-                Total_Amount = totalAmount,
+                CustomerId = request.CustomerId,
+                TotalAmount = totalAmount,
                 Note = request.Note
             };
             int newOrderId = await _orderRepository.CreateAsync(order);
 
             foreach (var item in orderItems)
             {
-                item.Order_Id = newOrderId;
+                item.OrderId = newOrderId;
             }
 
             var createdOrderItems = await _orderItemRepository.CreateOrderItemAsync(orderItems);
@@ -111,26 +111,40 @@ public class OrderServices : IOrderServices
 
     public async Task<bool> UpdateStatusAsync(int id, UpdateStatusOrderRequest status)
     {
-        var statusString = Convert.ToString(status.status);
-        await _unitOfWork.BeginTransactionAsync();
-        try
+        var statusString = Convert.ToString(status.Status);
+        if (string.IsNullOrWhiteSpace(statusString)) return false;
+        var orderNeedUpdate = await _orderRepository.CheckOrderExistsAndGetStatusAsync(id);
+        if (orderNeedUpdate == null) return false;
+        if (statusString == "cancelled" && orderNeedUpdate.Status == "pending")
+        {
+            await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                var updatedOrder = await _orderRepository.UpdateStatusAsync(id, statusString);
+                if (updatedOrder == false) throw new InvalidOperationException("Cap nhat trang thai khong thanh cong");
+
+                var orderCancelled = await GetByIdAsync(id);
+                if (orderCancelled == null) return false;
+                foreach (var item in orderCancelled.Items)
+                {
+                    var updatedProduct = await _productRepository.IncreaseStockQuantityAsync(item.ProductId, item.Quantity);
+                    if (!updatedProduct) throw new InvalidOperationException("Cap nhat so luong khong thanh cong");
+                }
+
+                await _unitOfWork.CommitAsync();
+            }
+            catch
+            {
+                await _unitOfWork.RollbackAsync();
+            }
+        }
+        else if (statusString == "paid" && orderNeedUpdate.Status == "pending")
         {
             var updatedOrder = await _orderRepository.UpdateStatusAsync(id, statusString);
-            if (updatedOrder == null) throw new InvalidOperationException("Cap nhat trang thai khong thanh cong");
-
-            var orderCancelled = await GetByIdAsync(id);
-            if (orderCancelled == null) return false;
-            foreach (var item in orderCancelled.Items)
-            {
-                var updatedProduct = await _productRepository.IncreaseStockQuantityAsync(item.ProductId, item.Quantity);
-                if (!updatedProduct) throw new InvalidOperationException("Cap nhat so luong khong thanh cong");
-            }
-
-            await _unitOfWork.CommitAsync();
+            if (updatedOrder == false) throw new InvalidOperationException("Cap nhat trang thai khong thanh cong");
         }
-        catch
+        else
         {
-            await _unitOfWork.RollbackAsync();
             return false;
         }
 

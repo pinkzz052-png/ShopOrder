@@ -53,7 +53,7 @@ public class ProductRepository : IProductRepository
     {
         const string sql = @"
                 INSERT INTO products (category_id, name, price, stock_quantity, description) 
-                VALUES(@Category_Id, @Name, @Price, @Stock_Quantity, @Description)
+                VALUES(@CategoryId, @Name, @Price, @StockQuantity, @Description)
                 RETURNING id;
                 ";
 
@@ -69,7 +69,7 @@ public class ProductRepository : IProductRepository
                 RETURNING *;
                 ";
 
-        return await _dbSession.Connection.QuerySingleAsync<Product>(sql, new { Id = id, product },
+        return await _dbSession.Connection.QuerySingleAsync<Product>(sql, new {Id = id} ,
             transaction: _dbSession.Transaction);
     }
 
@@ -77,7 +77,7 @@ public class ProductRepository : IProductRepository
     {
         const string sql = @"
                 Update products
-                SET is_active = 0
+                SET is_active = false
                 WHERE Id = @Id;";
 
         var rowAffected = await _dbSession.Connection.ExecuteAsync(sql, new { Id = id }, transaction: _dbSession.Transaction);
@@ -104,7 +104,7 @@ public class ProductRepository : IProductRepository
     {
         const string sql = @"
              UPDATE products
-             SET stock_quantity = @Quantity
+             SET stock_quantity = stock_quantity + @Quantity
              WHERE id = @Id";
 
         var rowAffected =

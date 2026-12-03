@@ -70,7 +70,7 @@ public class CategoryRepository : ICategoryRepository
     {
         const string sql = @"
         SELECT CASE WHEN EXISTS (SELECT id FROM categories
-            WHERE id = @Id) THEN 1 ELSE 0 END";
+            WHERE id = @Id) THEN true ELSE false END";
         
         var idCategory = await _dbSession.Connection.ExecuteScalarAsync<bool>(sql, new { Id = id }, transaction: _dbSession.Transaction);
         return idCategory;

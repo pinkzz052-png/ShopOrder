@@ -2,5 +2,5 @@
 
 public class UpdateStatusOrderRequest
 {
-    public string status { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
 }

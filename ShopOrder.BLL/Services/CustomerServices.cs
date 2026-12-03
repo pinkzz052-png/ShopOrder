@@ -30,13 +30,7 @@ public class CustomerServices : ICustomerServices
 
     public async Task<int> CreateAsync(CreateCustomerRequest request)
     {
-        var customer = new Customer
-        {
-            Full_Name = request.FullName,
-            Phone = request.Phone,
-            Email = request.Email,
-            Address = request.Address
-        };
+        var customer = request.Adapt<Customer>();
         var newCustomerId = await _customerRepository.CreateAsync(customer);
 
         return newCustomerId;
@@ -48,7 +42,7 @@ public class CustomerServices : ICustomerServices
             throw new ArgumentNullException(nameof(Exception.Message));
         var customer = new Customer
         {
-            Full_Name = request.FullName,
+            FullName = request.FullName,
             Phone = request.Phone,
             Email = request.Email,
             Address = request.Address
