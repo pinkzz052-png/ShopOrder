@@ -42,10 +42,10 @@ public class ProductRepository : IProductRepository
         var idList = ids.ToList();
         const string sql = @"
             SELECT id, name, price, stock_quantity, is_active, created_at
-            FROM Products
-            WHERE id IN @Ids AND is_active = true;";
+            FROM products
+            WHERE id = ANY(@Ids) AND is_active = true;";
 
-        var result = await _dbSession.Connection.QueryAsync<Product>(sql, new { Ids = idList },
+        var result = await _dbSession.Connection.QueryAsync<Product>(sql, new {Ids = idList},
             transaction: _dbSession.Transaction);
         return result.ToList();
     }

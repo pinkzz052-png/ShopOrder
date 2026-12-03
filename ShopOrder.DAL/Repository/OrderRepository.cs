@@ -64,8 +64,8 @@ public class OrderRepository : IOrderRepository
         const string sql = @"
                 UPDATE orders
                 SET status = @Status
-                WHERE id = @Id
-                ";
+                WHERE id = @Id AND status = 'pending'
+        ";
 
         var rowAffected =  await _dbSession.Connection.ExecuteAsync(sql, new { Id = id, Status = status }, transaction: _dbSession.Transaction);
         

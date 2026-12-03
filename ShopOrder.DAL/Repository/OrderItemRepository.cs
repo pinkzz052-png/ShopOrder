@@ -17,7 +17,7 @@ public class OrderItemRepository : IOrderItemRepository
     {
         const string sql = @"
             INSERT INTO order_items (order_id, product_id, quantity, unit_price)
-            VALUES (@Order_Id, @Product_Id, @Quantity, @Unit_Price)
+            VALUES (@OrderId, @ProductId, @Quantity, @UnitPrice)
             ";
         
         var rowsAffected = await _dbSession.Connection.ExecuteAsync(sql, orderItems, transaction: _dbSession.Transaction);
