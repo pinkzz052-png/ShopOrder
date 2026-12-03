@@ -108,7 +108,7 @@ public class ProductRepository : IProductRepository
              WHERE id = @Id";
 
         var rowAffected =
-            await _dbSession.Connection.ExecuteAsync(sql, new { Id = productId }, transaction: _dbSession.Transaction);
+            await _dbSession.Connection.ExecuteAsync(sql, new { Id = productId, Quantity = quantity }, transaction: _dbSession.Transaction);
         return rowAffected > 0;
     }
 }
