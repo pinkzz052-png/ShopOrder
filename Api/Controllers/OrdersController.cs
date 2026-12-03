@@ -42,7 +42,7 @@ public class OrdersController : ControllerBase
     public async Task<IActionResult> UpdateStatusOrderAsync(int id, [FromBody] UpdateStatusOrderRequest status)
     {
         var updatedOrder = await _orderServices.UpdateStatusAsync(id, status);
-        if (updatedOrder == null) return BadRequest();
+        if (updatedOrder == false) return BadRequest();
         return Ok(updatedOrder);
     }
 }
