@@ -124,7 +124,7 @@ public class OrderServices : IOrderServices
                 if (updatedOrder == false) throw new InvalidOperationException("Cap nhat trang thai khong thanh cong");
 
                 var orderCancelled = await GetByIdAsync(id);
-                if (orderCancelled == null) return false;
+                if (orderCancelled == null) throw new InvalidOperationException("Don hang khong ton tai");
                 foreach (var item in orderCancelled.Items)
                 {
                     var updatedProduct = await _productRepository.IncreaseStockQuantityAsync(item.ProductId, item.Quantity);
@@ -136,6 +136,7 @@ public class OrderServices : IOrderServices
             catch
             {
                 await _unitOfWork.RollbackAsync();
+                throw;
             }
         }
         else if (statusString == "paid" && orderNeedUpdate.Status == "pending")

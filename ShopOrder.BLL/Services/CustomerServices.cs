@@ -38,15 +38,7 @@ public class CustomerServices : ICustomerServices
 
     public async Task<CustomerDto?> UpdateAsync(int id, UpdateCustomerRequest request)
     {
-        if (request.Email is null || request.Address is null)
-            throw new ArgumentNullException(nameof(Exception.Message));
-        var customer = new Customer
-        {
-            FullName = request.FullName,
-            Phone = request.Phone,
-            Email = request.Email,
-            Address = request.Address
-        };
+        var customer = request.Adapt<Customer>();
         var updatedCustomer = await _customerRepository.UpdateAsync(id, customer);
         if (updatedCustomer is null) return null;
         return updatedCustomer.Adapt<CustomerDto>();
