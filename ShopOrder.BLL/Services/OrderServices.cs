@@ -111,16 +111,15 @@ public class OrderServices : IOrderServices
 
     public async Task<bool> UpdateStatusAsync(int id, UpdateStatusOrderRequest status)
     {
-        var statusString = Convert.ToString(status.Status);
-        if (string.IsNullOrWhiteSpace(statusString)) return false;
+        if (string.IsNullOrWhiteSpace(status.Status)) return false;
         var orderNeedUpdate = await _orderRepository.CheckOrderExistsAndGetStatusAsync(id);
         if (orderNeedUpdate == null) return false;
-        if (statusString == "cancelled" && orderNeedUpdate.Status == "pending")
+        if (status.Status == "cancelled" && orderNeedUpdate.Status == "pending")
         {
             await _unitOfWork.BeginTransactionAsync();
             try
             {
-                var updatedOrder = await _orderRepository.UpdateStatusAsync(id, statusString);
+                var updatedOrder = await _orderRepository.UpdateStatusAsync(id, status.Status);
                 if (updatedOrder == false) throw new InvalidOperationException("Cap nhat trang thai khong thanh cong");
 
                 var orderCancelled = await GetByIdAsync(id);
@@ -139,9 +138,9 @@ public class OrderServices : IOrderServices
                 throw;
             }
         }
-        else if (statusString == "paid" && orderNeedUpdate.Status == "pending")
+        else if (status.Status == "paid" && orderNeedUpdate.Status == "pending")
         {
-            var updatedOrder = await _orderRepository.UpdateStatusAsync(id, statusString);
+            var updatedOrder = await _orderRepository.UpdateStatusAsync(id, status.Status);
             if (updatedOrder == false) throw new InvalidOperationException("Cap nhat trang thai khong thanh cong");
         }
         else
