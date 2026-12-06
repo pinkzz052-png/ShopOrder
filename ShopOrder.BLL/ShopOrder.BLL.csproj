@@ -7,13 +7,15 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Mapster" Version="10.1.0-pre04"/>
-        <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.0"/>
+        <PackageReference Include="Mapster" Version="10.1.0-pre04" />
+        <PackageReference Include="Microsoft.AspNetCore.Http" Version="2.3.14" />
+        <PackageReference Include="Microsoft.AspNetCore.WebUtilities" Version="10.0.15" />
+        <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.0" />
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\ShopOrder.DAL\ShopOrder.DAL.csproj"/>
-        <ProjectReference Include="..\ShopOrder.Models\ShopOrder.Models.csproj"/>
+        <ProjectReference Include="..\ShopOrder.DAL\ShopOrder.DAL.csproj" />
+        <ProjectReference Include="..\ShopOrder.Models\ShopOrder.Models.csproj" />
     </ItemGroup>
 
 </Project>
