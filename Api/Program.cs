@@ -1,4 +1,5 @@
 using ShopOrder.Api;
+using ShopOrder.BLL;
 using ShopOrder.BLL.Interface;
 using ShopOrder.BLL.Services;
 using ShopOrder.DAL;
@@ -6,6 +7,9 @@ using ShopOrder.DAL.Interface;
 using ShopOrder.DAL.Repository;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
                        ?? throw new InvalidOperationException(
