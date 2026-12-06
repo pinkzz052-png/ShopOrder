@@ -3,6 +3,7 @@ using ShopOrder.BLL.Interface;
 using ShopOrder.DAL.Interface;
 using ShopOrder.Models.DTOS;
 using ShopOrder.Models.Models;
+using ShopOrder.BLL.CustomException;
 
 namespace ShopOrder.BLL.Services;
 
@@ -23,43 +24,27 @@ public class ProductServices : IProductServices
         return products.Select(p => p.Adapt<ProductDto>()).ToList();
     }
 
-    public async Task<ProductDto?> GetByIdAsync(int id)
+    public async Task<ProductDto> GetByIdAsync(int id)
     {
         var product = await _productRepository.GetByIdAsync(id);
-        return product is null ? null : product.Adapt<ProductDto>();
+        if (product is null) throw new NotFoundException($"Không tìm thấy sản phẩm với id: {id}");
+        return product.Adapt<ProductDto>();
     }
 
     public async Task<int> CreateAsync(CreateProductRequestDto dto)
-    {
-        var categoryExisting = await _categoryRepository.CheckCategoryExisting(dto.CategoryId);
-        if (!categoryExisting) throw new InvalidOperationException("Category does not exist");
-        if (dto.Name.Length <= 0) throw new InvalidOperationException("Name is required");
-        if (dto.Price < 0) throw new InvalidOperationException("Price must equal or greater than zero");
-        if (dto.StockQuantity < 0) throw new InvalidOperationException("StockQuantity must equal greater than zero");
+    { 
 
-        var product = new Product
-        {
-            CategoryId = dto.CategoryId,
-            Name = dto.Name,
-            Price = dto.Price,
-            StockQuantity = dto.StockQuantity,
-            Description = dto.Description
-        };
+        var product = dto.Adapt<Product>();
         var newProductId = await _productRepository.CreateAsync(product);
         return newProductId;
     }
 
-    public async Task<ProductDto?> UpdateAsync(int id, UpdateProductRequestDto dto)
+    public async Task<ProductDto> UpdateAsync(int id, UpdateProductRequestDto dto)
     {
-        var product = new Product
-        {
-            CategoryId = dto.CategoryId,
-            Name = dto.Name,
-            Price = dto.Price,
-            StockQuantity = dto.StockQuantity
-        };
+        var product = dto.Adapt<Product>();
         var updateProduct = await _productRepository.UpdateAsync(id, product);
-        return updateProduct is null ? null : updateProduct.Adapt<ProductDto>();
+        if (updateProduct is null) throw new NotFoundException($"Không tìm thấy sản phẩm với id: {id}");
+        return updateProduct.Adapt<ProductDto>();
     }
 
     public async Task<bool> DeleteAsync(int id)

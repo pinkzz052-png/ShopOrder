@@ -3,6 +3,7 @@ using ShopOrder.BLL.Interface;
 using ShopOrder.DAL.Interface;
 using ShopOrder.Models.Models;
 using Mapster;
+using ShopOrder.BLL.CustomException;
 
 namespace ShopOrder.BLL.Services;
 
@@ -28,18 +29,18 @@ public class OrderServices : IOrderServices
         return orders.Adapt<List<OrderDto>>();
     }
 
-    public async Task<OrderDto?> GetByIdAsync(int id)
+    public async Task<OrderDto> GetByIdAsync(int id)
     {
         var order = await _orderRepository.GetByIdAsync(id);
-        if (order is null) return null;
+        if (order is null) throw new NotFoundException($"Không tìm thấy order với id: {id}");
         return order.Adapt<OrderDto>();
     }
 
-    public async Task<int?> CreateAsync(CreateOrderRequest request)
+    public async Task<int> CreateAsync(CreateOrderRequest request)
     {
         if (request.Items.Count == 0)
         {
-            throw new Exception("Items cannot be empty");
+            throw new InvalidOperationException("Don hang phai co it nhat 1 san pham");
         }
 
         var groupItems = request.Items
@@ -49,22 +50,29 @@ public class OrderServices : IOrderServices
                 ProductId = g.Key,
                 Quantity = g.Sum(x => x.Quantity)
             })
+            .OrderBy(x => x.ProductId) // chống DeadLock
             .ToList();
 
-        if (groupItems.Any(x => x.Quantity == 0))
-            throw new Exception("So luong phai lon hon khong");
+        if (groupItems.Any(x => x.Quantity <= 0))
+            throw new InvalidOperationException("So luong mua phai lon hon khong");
+
+        var productIds = groupItems.Select(x => x.ProductId).ToList();
+        var products = await _productRepository.GetByIdsAsync(productIds);
+        var productDict = products.ToDictionary(k => k.Id);
+
+        var missingIds = productIds.Where(id => !productDict.ContainsKey(id)).ToList();
+        if (missingIds.Count > 0)
+            throw new InvalidOperationException($"Product(s) {string.Join(", ", missingIds)}");
 
         await _unitOfWork.BeginTransactionAsync();
         try
         {
-            var productIds = groupItems.Select(x => x.ProductId).Distinct();
-            var products = await _productRepository.GetByIdsAsync(productIds);
-            var productDict = products.ToDictionary(k => k.Id);
+            
 
             decimal totalAmount = 0;
-            var orderItems = new List<OrderItem>();
+            var orderItems = new List<OrderItem>(groupItems.Count);
 
-            foreach (var item in request.Items)
+            foreach (var item in groupItems)
             {
                 if (!productDict.TryGetValue(item.ProductId, out var product))
                     throw new InvalidOperationException($"Product {item.ProductId} doesn't exist");
@@ -97,7 +105,7 @@ public class OrderServices : IOrderServices
             }
 
             var createdOrderItems = await _orderItemRepository.CreateOrderItemAsync(orderItems);
-            if (!createdOrderItems) throw new InvalidOperationException("khong the tao don hang");
+            if (!createdOrderItems) throw new InvalidOperationException("khong the tao don hang, vui long thu lai");
 
             await _unitOfWork.CommitAsync();
             return newOrderId;
@@ -109,28 +117,41 @@ public class OrderServices : IOrderServices
         }
     }
 
-    public async Task<bool> UpdateStatusAsync(int id, UpdateStatusOrderRequest status)
+    public async Task<bool> UpdateStatusAsync(int id, UpdateStatusOrderRequest request)
     {
-        if (string.IsNullOrWhiteSpace(status.Status)) return false;
-        var orderNeedUpdate = await _orderRepository.CheckOrderExistsAndGetStatusAsync(id);
-        if (orderNeedUpdate == null) return false;
-        if (status.Status == "cancelled" && orderNeedUpdate.Status == "pending")
+        if (request is null || string.IsNullOrWhiteSpace(request.Status))
+            throw new InvalidOperationException("Trang thai khong duoc de trong");
+
+        var newStatus = request.Status.Trim().ToLower();
+        if (newStatus != "pending" || newStatus != "cancelled")
+            throw new InvalidOperationException("Trang thai khong hop le");
+
+        // Lấy Order một lần từ Db
+        var order = await _orderRepository.GetByIdAsync(id);
+        if (order is null)
+            throw new NotFoundException("Khong tim thay don hang");
+
+        if (order.Status != "pending")
+            throw new InvalidOperationException($"Khong the chuyen trang thai tu {order.Status} sang {newStatus} ");
+
+
+
+        if (request.Status == "cancelled" && order.Status == "pending")
         {
             await _unitOfWork.BeginTransactionAsync();
             try
             {
-                var updatedOrder = await _orderRepository.UpdateStatusAsync(id, status.Status);
-                if (updatedOrder == false) throw new InvalidOperationException("Cap nhat trang thai khong thanh cong");
+                var updatedOrder = await _orderRepository.UpdateStatusAsync(id, newStatus);
+                if (updatedOrder == false) throw new UpdateFailedException("Cap nhat trang thai khong thanh cong");
 
-                var orderCancelled = await GetByIdAsync(id);
-                if (orderCancelled == null) throw new InvalidOperationException("Don hang khong ton tai");
-                foreach (var item in orderCancelled.Items)
+                foreach (var item in order.Items)
                 {
                     var updatedProduct = await _productRepository.IncreaseStockQuantityAsync(item.ProductId, item.Quantity);
-                    if (!updatedProduct) throw new InvalidOperationException("Cap nhat so luong khong thanh cong");
+                    if (!updatedProduct) throw new UpdateFailedException("Cap nhat so luong khong thanh cong");
                 }
 
                 await _unitOfWork.CommitAsync();
+                return true;
             }
             catch
             {
@@ -138,16 +159,15 @@ public class OrderServices : IOrderServices
                 throw;
             }
         }
-        else if (status.Status == "paid" && orderNeedUpdate.Status == "pending")
+        if (request.Status == "paid" && order.Status == "pending")
         {
-            var updatedOrder = await _orderRepository.UpdateStatusAsync(id, status.Status);
-            if (updatedOrder == false) throw new InvalidOperationException("Cap nhat trang thai khong thanh cong");
+            var updatedOrder = await _orderRepository.UpdateStatusAsync(id, request.Status);
+            if (!updatedOrder) throw new UpdateFailedException("Cap nhat trang thai khong thanh cong");
+            return true;
         }
         else
         {
-            return false;
+            throw new UpdateFailedException("Cap nhat trang thai khong thanh cong, vui long thu lai");
         }
-
-        return true;
     }
 }

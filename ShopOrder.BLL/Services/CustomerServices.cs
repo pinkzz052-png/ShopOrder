@@ -3,6 +3,7 @@ using ShopOrder.BLL.Interface;
 using ShopOrder.DAL.Interface;
 using ShopOrder.Models.DTOS;
 using ShopOrder.Models.Models;
+using ShopOrder.BLL.CustomException;
 
 namespace ShopOrder.BLL.Services;
 
@@ -21,10 +22,10 @@ public class CustomerServices : ICustomerServices
         return customers.Select(c => c.Adapt<CustomerDto>()).ToList();
     }
 
-    public async Task<CustomerDto?> GetByIdAsync(int id)
+    public async Task<CustomerDto> GetByIdAsync(int id)
     {
         var customer = await _customerRepository.GetByIdAsync(id);
-        if (customer is null) return null;
+        if (customer is null) throw new NotFoundException($"Không tìm thấy customer với id: {id}");
         return customer.Adapt<CustomerDto>();
     }
 
@@ -36,11 +37,11 @@ public class CustomerServices : ICustomerServices
         return newCustomerId;
     }
 
-    public async Task<CustomerDto?> UpdateAsync(int id, UpdateCustomerRequest request)
+    public async Task<CustomerDto> UpdateAsync(int id, UpdateCustomerRequest request)
     {
         var customer = request.Adapt<Customer>();
         var updatedCustomer = await _customerRepository.UpdateAsync(id, customer);
-        if (updatedCustomer is null) return null;
+        if (updatedCustomer is null) throw new UpdateFailedException("Customer update failed.");
         return updatedCustomer.Adapt<CustomerDto>();
     }
 

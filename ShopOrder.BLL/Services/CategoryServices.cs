@@ -1,4 +1,5 @@
 ﻿using Mapster;
+using ShopOrder.BLL.CustomException;
 using ShopOrder.BLL.Interface;
 using ShopOrder.DAL.Interface;
 using ShopOrder.Models.DTOS;
@@ -21,21 +22,17 @@ public class CategoryServices : ICategoryServices
         return categories.Select(c => c.Adapt<CategoryDto>()).ToList();
     }
 
-    public async Task<CategoryDto?> GetByIdAsync(int id)
+    public async Task<CategoryDto> GetByIdAsync(int id)
     {
         var category = await _categoryRepository.GetByIdAsync(id);
-        if (category == null) return null;
+        if (category == null) throw new NotFoundException($"Không tìm thấy category với id: {id}");
         return category.Adapt<CategoryDto>();
     }
 
     public async Task<int> CreateAsync(CreateCategoryRequest request)
     {
-        if (request.Name is null) throw new InvalidOperationException("Category name cannot be null.");
 
-        var category = new Category
-        {
-            Name = request.Name
-        };
+        var category = request.Adapt<Category>();
         var createdId = await _categoryRepository.CreateAsync(category);
 
         return createdId;
@@ -43,11 +40,8 @@ public class CategoryServices : ICategoryServices
 
     public async Task<CategoryDto> UpdateAsync(int id, UpdateCategoryRequest request)
     {
-        var category = await _categoryRepository.UpdateAsync(id, new Category
-        {
-            Name = request.Name
-        });
-        if (category is null) throw new InvalidOperationException("Category update failed.");
+        var category = await _categoryRepository.UpdateAsync(id, request.Adapt<Category>());
+        if (category is null) throw new UpdateFailedException("Category update failed.");
         return category.Adapt<CategoryDto>();
     }
 
