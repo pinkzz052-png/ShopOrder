@@ -6,6 +6,7 @@ using Xunit;
 using Xunit.Abstractions;
 using ShopOrder.Models.Models;
 using ShopOrder.Models.DTOS;
+using ShopOrder.BLL.CustomException;
 
 namespace ShopOrder;
 
@@ -45,12 +46,12 @@ public class ProductServiceTests
     {
         // Arrange (Chuẩn bị)
         _mockRepo.Setup(repo => repo.GetByIdAsync(1)).ReturnsAsync(default(Product));
-        
-        //Act (Thực thi)
-        var result = await _sut.GetByIdAsync(1);
-        
+
+        // Không cần Act (thực thi hàm) vì Assert.ThrowsAsync sẽ thực thi hàm bên trong nó luôn
+        // Nếu thực thi hàm trước Assert.ThrowsAsync thì sẽ không bắt được exception, vì exception đã bị ném ra trước khi Assert kiểm tra
+
         //Assert (kiểm tra)
-        Assert.Null(result);
+        await Assert.ThrowsAsync<NotFoundException>(() => _sut.GetByIdAsync(1));
     }
 
     [Fact]
@@ -79,4 +80,5 @@ public class ProductServiceTests
             p.Name == requestCreateProduct.Name
         )), Times.Once);
     }
+    
 }
