@@ -34,7 +34,6 @@ public class OrdersController : ControllerBase
     public async Task<IActionResult> CreateOrderAsync([FromBody] CreateOrderRequest request)
     {
         var newOrderId = await _orderServices.CreateAsync(request);
-        if (newOrderId == null) return BadRequest();
         return CreatedAtAction(nameof(GetOrderById), new { id = newOrderId }, newOrderId);
     }
 
